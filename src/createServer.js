@@ -52,7 +52,7 @@ function createServer() {
 
     if (!pathname.startsWith('/file/')) {
       sendMessage(
-        200,
+        pathname === '/file' ? 200 : 400,
         'Use /file/<filename> to load files, or /file/ for index.html',
       );
 
