@@ -7,6 +7,14 @@ const http = require('node:http');
 
 const PUBLIC_DIR = path.resolve(__dirname, '../public');
 
+const CONTENT_TYPES = {
+  '.html': 'text/html',
+  '.css': 'text/css',
+  '.js': 'application/javascript',
+  '.json': 'application/json',
+  '.txt': 'text/plain',
+};
+
 function createServer() {
   return http.createServer(async (req, res) => {
     const rawUrl = req.url || '/';
@@ -22,7 +30,7 @@ function createServer() {
     }
 
     if (!userUrl.pathname.startsWith('/file/')) {
-      res.statusCode = 200;
+      res.statusCode = userUrl.pathname === '/file' ? 200 : 400;
       res.setHeader('Content-Type', 'text/plain');
 
       return res.end('The `pathname` does not start with `/file/`.');
@@ -36,10 +44,12 @@ function createServer() {
       return;
     }
 
-    let fileName;
+    let rawFileName;
 
     try {
-      fileName = decodeURIComponent(userUrl.pathname.slice('/file/'.length));
+      rawFileName =
+        decodeURIComponent(userUrl.pathname.slice('/file/'.length)) ||
+        'index.html';
     } catch {
       res.statusCode = 400;
       res.setHeader('Content-Type', 'text/plain');
@@ -47,6 +57,8 @@ function createServer() {
 
       return;
     }
+
+    const fileName = rawFileName === '' ? 'index.html' : rawFileName;
 
     const candidatePath = path.resolve(PUBLIC_DIR, fileName);
 
@@ -67,9 +79,11 @@ function createServer() {
       }
 
       const content = await fsp.readFile(realTargetPath);
+      const contentType =
+        CONTENT_TYPES[path.extname(realTargetPath)] || 'text/plain';
 
       res.statusCode = 200;
-      res.setHeader('Content-Type', 'text/plain');
+      res.setHeader('Content-Type', contentType);
       res.end(content);
     } catch (err) {
       const isNotFound =
